@@ -24,8 +24,8 @@ import {
 import { Input } from "@/components/ui/input";
 
 const formSchema = z.object({
-  email: z.email(),
-  password: z.string().min(8),
+  email: z.email({ message: "Email inválido" }),
+  password: z.string( "Senha Invalida").min(8),
 });
 
 type FormValues = z.infer<typeof formSchema>;

@@ -14,9 +14,10 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import SignInform from "./components/sign-in-form";
+import SignUpForm from "./components/sign-up-form";
 
 const Authentication = async () => {
-     return (
+  return (
     <div className="flex w-full max-w-sm flex-col gap-6 p-5">
       <Tabs defaultValue="account">
         <TabsList>
@@ -27,33 +28,11 @@ const Authentication = async () => {
           <SignInform />
         </TabsContent>
         <TabsContent value="sign-up">
-          <Card>
-            <CardHeader>
-              <CardTitle>Criar conta</CardTitle>
-              <CardDescription>Crie uma conta para continuar</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6">
-              <div className="grid gap-3">
-                <Label htmlFor="name">Nome</Label>
-                <Input id="Name" placeholder="Digite seu nome" />
-              </div>
-              <div className="grid gap-3">
-                <Label htmlFor="email">Digite seu email</Label>
-                <Input id="email" placeholder="Digite seu email" />
-              </div>
-              <div className="grid gap-3">
-                <Label htmlFor="passaword">Senha</Label>
-                <Input id="passaword" placeholder="Digite sua senha" />
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button>Criar conta</Button>
-            </CardFooter>
-          </Card>
+          <SignUpForm/>
         </TabsContent>
       </Tabs>
     </div>
   );
-}
+};
 
 export default Authentication;
