@@ -1,7 +1,7 @@
 import "./globals.css";
 
 import type { Metadata } from "next";
-
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -16,8 +16,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-       
         {children}
+        <Toaster />
       </body>
     </html>
   );
