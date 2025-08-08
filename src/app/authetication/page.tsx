@@ -1,4 +1,4 @@
-import { Header } from "@/components/header";
+import { Header } from "@/components/common/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import SignInform from "./components/sign-in-form";
