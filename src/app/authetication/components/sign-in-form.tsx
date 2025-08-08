@@ -75,7 +75,7 @@ const SignInform = () => {
 
     return (
       <>
-        <Card className="px-3">
+        <Card className="px-3 w-full">
           <CardHeader>
             <CardTitle>Criar conta</CardTitle>
             <CardDescription>Crie uma conta para continuar</CardDescription>
