@@ -4,9 +4,11 @@ import Image from "next/image";
 import CategorySelector from "@/components/common/category-selector";
 import Footer from "@/components/common/footer";
 import { Header } from "@/components/common/header";
+import PartnerBrands from "@/components/common/partnerBrands";
 import ProductList from "@/components/common/product-list";
 import { db } from "@/db";
 import { productTable } from "@/db/schema";
+
 const Home = async () => {
   const products = await db.query.productTable.findMany({
     with: {
@@ -34,6 +36,7 @@ const Home = async () => {
             className="h-auto w-full"
           />
         </div>
+        <PartnerBrands />
 
         <ProductList products={products} title="Mais vendidos" />
 
