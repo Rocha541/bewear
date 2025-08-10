@@ -6,7 +6,7 @@ import ProductItem from "@/components/common/product-item";
 import { db } from "@/db";
 import { categoryTable, productTable } from "@/db/schema";
 
-import page from "../../page";
+
 
 interface categoryPageProps {
   params: Promise<{ slug: string }>;
