@@ -1,38 +1,27 @@
-import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 
 import Footer from "@/components/common/footer";
 import { Header } from "@/components/common/header";
 import ProductItem from "@/components/common/product-item";
-import { db } from "@/db";
-import { categoryTable, productTable } from "@/db/schema";
+import { findCategoryBySlug } from "@/server/repositories/category-repository";
+import { getPublicCategoryCatalog } from "@/server/use-cases/catalog";
 
 interface categoryPageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 const CategoryPage = async ({ params }: categoryPageProps) => {
   const { slug } = await params;
 
-  const category = await db.query.categoryTable.findFirst({
-    where: eq(categoryTable.slug, slug),
-  });
+  const category = await findCategoryBySlug(slug);
 
-  if (!category) {
+  if (!category || !category.isActive || category.deletedAt) {
     return notFound();
   }
 
-  const products = await db.query.productTable.findMany({
-    where: eq(productTable.categoryId, category.id),
-    with: {
-      variants: {
-        orderBy: (variants, { asc }) => [
-          asc(variants.createdAt),
-          asc(variants.id),
-        ],
-      },
-    },
-  });
+  const products = await getPublicCategoryCatalog(category.id);
 
   return (
     <>

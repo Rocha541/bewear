@@ -1,7 +1,15 @@
 import crypto from "crypto";
 
 import { db } from ".";
-import { categoryTable, productTable, productVariantTable } from "./schema";
+import {
+  categoryTable,
+  productTable,
+  productVariantStockTable,
+  productVariantTable,
+  promotionTable,
+} from "./schema";
+
+const defaultSizes = ["P", "M", "G", "GG", "GGG", "GGGG"];
 
 const productImages = {
   Mochila: {
@@ -542,6 +550,8 @@ async function main() {
   try {
     // Limpar dados existentes
     console.log("🧹 Limpando dados existentes...");
+    await db.delete(promotionTable);
+    await db.delete(productVariantStockTable);
     await db.delete(productVariantTable);
     await db.delete(productTable);
     await db.delete(categoryTable);
@@ -608,6 +618,14 @@ async function main() {
           priceInCents: variantData.price,
           slug: generateSlug(`${productData.name}-${variantData.color}`),
         });
+
+        await db.insert(productVariantStockTable).values(
+          defaultSizes.map((size) => ({
+            variantId,
+            size,
+            stock: 10,
+          })),
+        );
       }
     }
 

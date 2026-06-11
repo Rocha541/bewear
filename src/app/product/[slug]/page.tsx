@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import {
   ChevronRightIcon,
   MinusIcon,
@@ -13,8 +12,10 @@ import Footer from "@/components/common/footer";
 import { Header } from "@/components/common/header";
 import { formatCentsToBRL } from "@/components/helpers/money";
 import { Button } from "@/components/ui/button";
-import { db } from "@/db";
-import { productTable, productVariantTable } from "@/db/schema";
+import {
+  getPublicCategoryCatalog,
+  getPublicProductVariant,
+} from "@/server/use-cases/catalog";
 
 import VariantSelector from "../components/variantSelector";
 
@@ -22,45 +23,24 @@ interface ProductVariantProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 const ProductvariantPage = async ({ params }: ProductVariantProps) => {
   const { slug } = await params;
-  const productVariant = await db.query.productVariantTable.findFirst({
-    where: eq(productVariantTable.slug, slug),
-    with: {
-      product: {
-        with: {
-          variants: {
-            orderBy: (variants, { asc }) => [
-              asc(variants.createdAt),
-              asc(variants.id),
-            ],
-          },
-        },
-      },
-    },
-  });
+  const productVariant = await getPublicProductVariant(slug);
 
   if (!productVariant) {
     return notFound();
   }
 
-  const likelyProducts = await db.query.productTable.findMany({
-    where: eq(productTable.categoryId, productVariant.product.categoryId),
-    with: {
-      variants: {
-        orderBy: (variants, { asc }) => [
-          asc(variants.createdAt),
-          asc(variants.id),
-        ],
-      },
-    },
-  });
+  const likelyProducts = await getPublicCategoryCatalog(
+    productVariant.product.categoryId,
+  );
   const visibleVariants = productVariant.product.variants.slice(0, 8);
   const relatedProducts = likelyProducts
     .filter((product) => product.id !== productVariant.product.id)
     .filter((product) => product.variants[0])
     .slice(0, 4);
-  const sizes = ["P", "M", "G", "GG", "GGG", "GGGG"];
 
   return (
     <>
@@ -109,9 +89,16 @@ const ProductvariantPage = async ({ params }: ProductVariantProps) => {
               </p>
             </div>
 
-            <p className="text-xl font-semibold text-black">
-              {formatCentsToBRL(productVariant.priceInCents)}
-            </p>
+            <div className="space-y-1">
+              <p className="text-xl font-semibold text-black">
+                {formatCentsToBRL(productVariant.effectivePriceInCents)}
+              </p>
+              {productVariant.compareAtPriceInCents && (
+                <p className="text-sm font-medium text-[#656565] line-through">
+                  {formatCentsToBRL(productVariant.compareAtPriceInCents)}
+                </p>
+              )}
+            </div>
 
             <VariantSelector
               selectedVariantSlug={productVariant.slug}
@@ -123,13 +110,14 @@ const ProductvariantPage = async ({ params }: ProductVariantProps) => {
                 Selecionar tamanho
               </p>
               <div className="grid grid-cols-3 gap-3">
-                {sizes.map((size) => (
+                {productVariant.stock.map((item) => (
                   <button
-                    key={size}
+                    key={item.id}
                     type="button"
-                    className="flex min-h-16 items-center justify-center rounded-[24px] border border-[#f1f1f1] bg-white text-base font-medium text-black transition-colors active:border-black"
+                    disabled={item.stock <= 0}
+                    className="flex min-h-16 items-center justify-center rounded-[24px] border border-[#f1f1f1] bg-white text-base font-medium text-black transition-colors active:border-black disabled:cursor-not-allowed disabled:bg-[#f5f5f5] disabled:text-black/30"
                   >
-                    {size}
+                    {item.size}
                   </button>
                 ))}
               </div>
@@ -222,7 +210,7 @@ const ProductvariantPage = async ({ params }: ProductVariantProps) => {
                       </p>
                     </div>
                     <p className="font-semibold text-black">
-                      {formatCentsToBRL(variant.priceInCents)}
+                      {formatCentsToBRL(variant.effectivePriceInCents)}
                     </p>
                   </div>
                 </Link>
