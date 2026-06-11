@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ZodError } from "zod";
 
 import { db } from "@/db";
 import {
@@ -21,12 +22,15 @@ import {
 import { slugify } from "@/server/utils/slug";
 import {
   categoryFormSchema,
+  createProductFormSchema,
   inventoryFormSchema,
   productFormSchema,
   promotionFormSchema,
   removePromotionFormSchema,
   variantFormSchema,
 } from "@/validators/admin-catalog";
+
+const defaultVariantSizes = ["P", "M", "G", "GG", "GGG", "GGGG"];
 
 function revalidateCatalog() {
   revalidatePath("/");
@@ -36,6 +40,46 @@ function revalidateCatalog() {
   revalidatePath("/admin/products");
   revalidatePath("/admin/promotions");
   revalidatePath("/admin/stock");
+}
+
+function redirectWithStatus(path: string, status: string): never {
+  redirect(`${path}?status=${status}`);
+}
+
+function getCreateProductValidationStatus(error: ZodError) {
+  const hasInvalidImageDomain = error.issues.some(
+    (issue) =>
+      issue.path[0] === "imageUrl" &&
+      issue.message === "Use uma URL de imagem de um dominio permitido.",
+  );
+
+  return hasInvalidImageDomain
+    ? "product-create-invalid-image-domain"
+    : "product-create-invalid-data";
+}
+
+function getCreateProductErrorStatus(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error &&
+    "code" in error &&
+    error.code === "23505"
+  ) {
+    const constraint =
+      "constraint" in error && typeof error.constraint === "string"
+        ? error.constraint
+        : "";
+
+    if (constraint === "product_slug_unique") {
+      return "product-create-duplicate-product-slug";
+    }
+
+    if (constraint === "product_variant_slug_unique") {
+      return "product-create-duplicate-variant-slug";
+    }
+  }
+
+  return "product-create-failed";
 }
 
 export async function createCategory(formData: FormData) {
@@ -86,30 +130,80 @@ export async function updateCategory(formData: FormData) {
 export async function createProduct(formData: FormData) {
   await assertAdmin();
   const redirectTo = redirectTarget(formData, "/admin/products");
-  const data = productFormSchema.parse({
+  const parsed = createProductFormSchema.safeParse({
     categoryId: formString(formData, "categoryId"),
     name: formString(formData, "name"),
     slug: slugify(formString(formData, "slug") || formString(formData, "name")),
     description: formString(formData, "description"),
     isActive: checkboxValue(formData, "isActive"),
     isFeatured: checkboxValue(formData, "isFeatured"),
+    variantName: formString(formData, "variantName"),
+    variantSlug: slugify(
+      formString(formData, "variantSlug") ||
+        formString(formData, "variantName"),
+    ),
+    color: formString(formData, "color"),
+    imageUrl: formString(formData, "imageUrl"),
+    priceInCents: formString(formData, "priceInCents"),
     redirectTo,
   });
 
-  const [product] = await db
-    .insert(productTable)
-    .values({
-      categoryId: data.categoryId,
-      name: data.name,
-      slug: data.slug,
-      description: data.description,
-      isActive: data.isActive,
-      isFeatured: data.isFeatured,
-    })
-    .returning({ id: productTable.id });
+  if (!parsed.success) {
+    redirectWithStatus(
+      redirectTo,
+      getCreateProductValidationStatus(parsed.error),
+    );
+  }
+
+  const data = parsed.data;
+
+  let productId: string;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [product] = await tx
+        .insert(productTable)
+        .values({
+          categoryId: data.categoryId,
+          name: data.name,
+          slug: data.slug,
+          description: data.description,
+          isActive: data.isActive,
+          isFeatured: data.isFeatured,
+        })
+        .returning({ id: productTable.id });
+
+      const [variant] = await tx
+        .insert(productVariantTable)
+        .values({
+          productId: product.id,
+          name: data.variantName,
+          slug: data.variantSlug,
+          color: data.color,
+          imageUrl: data.imageUrl,
+          priceInCents: data.priceInCents,
+          isActive: data.isActive,
+        })
+        .returning({ id: productVariantTable.id });
+
+      await tx.insert(productVariantStockTable).values(
+        defaultVariantSizes.map((size) => ({
+          variantId: variant.id,
+          size,
+          stock: 0,
+        })),
+      );
+
+      return product;
+    });
+
+    productId = result.id;
+  } catch (error) {
+    redirectWithStatus(redirectTo, getCreateProductErrorStatus(error));
+  }
 
   revalidateCatalog();
-  redirect(`/admin/products/${product.id}?status=product-created`);
+  redirect(`/admin/products/${productId}?status=product-created`);
 }
 
 export async function updateProduct(formData: FormData) {
@@ -189,7 +283,7 @@ export async function createVariant(formData: FormData) {
     .returning({ id: productVariantTable.id });
 
   await db.insert(productVariantStockTable).values(
-    ["P", "M", "G", "GG", "GGG", "GGGG"].map((size) => ({
+    defaultVariantSizes.map((size) => ({
       variantId: variant.id,
       size,
       stock: 0,

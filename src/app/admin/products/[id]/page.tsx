@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { AdminImagePreview } from "@/app/admin/_components/admin-image-preview";
 import { AdminNotice } from "@/app/admin/_components/admin-notice";
 import { SubmitButton } from "@/app/admin/_components/submit-button";
 import { formatCentsToBRL } from "@/components/helpers/money";
@@ -150,12 +151,21 @@ export default async function AdminProductDetailPage({
             <input type="hidden" name="id" value={variant.id} />
             <input type="hidden" name="productId" value={product.id} />
             <input type="hidden" name="redirectTo" value={redirectTo} />
-            <div className="md:col-span-2">
-              <p className="font-semibold">{variant.name}</p>
-              <p className="text-sm text-black/55">
-                Preco publico: {formatCentsToBRL(variant.effectivePriceInCents)}
-                {variant.isOnPromotion ? " · em promocao" : ""}
-              </p>
+            <div className="flex items-start gap-4 md:col-span-2">
+              <AdminImagePreview
+                src={variant.imageUrl}
+                alt={variant.name}
+                className="size-24 shrink-0"
+                sizes="96px"
+              />
+              <div className="min-w-0">
+                <p className="font-semibold">{variant.name}</p>
+                <p className="text-sm text-black/55">
+                  Preco publico:{" "}
+                  {formatCentsToBRL(variant.effectivePriceInCents)}
+                  {variant.isOnPromotion ? " · em promocao" : ""}
+                </p>
+              </div>
             </div>
             <label className="grid gap-2">
               <span className={labelClass}>Nome</span>
@@ -205,4 +215,3 @@ export default async function AdminProductDetailPage({
     </div>
   );
 }
-
