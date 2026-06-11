@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AdminImagePreview } from "@/app/admin/_components/admin-image-preview";
 import { AdminNotice } from "@/app/admin/_components/admin-notice";
 import { ArchiveButton } from "@/app/admin/_components/archive-button";
 import { SubmitButton } from "@/app/admin/_components/submit-button";
@@ -83,6 +84,34 @@ export default async function AdminProductsPage({
             />
           </label>
           <div className="md:col-span-2">
+            <p className="text-sm font-semibold text-black">
+              Variante inicial
+            </p>
+            <p className="mt-1 text-sm text-black/60">
+              O produto sera criado junto com a primeira variante e imagem.
+            </p>
+          </div>
+          <label className="grid gap-2">
+            <span className={labelClass}>Nome da variante</span>
+            <Input name="variantName" required placeholder="Preta" />
+          </label>
+          <label className="grid gap-2">
+            <span className={labelClass}>Slug da variante</span>
+            <Input name="variantSlug" placeholder="camiseta-run-preta" />
+          </label>
+          <label className="grid gap-2">
+            <span className={labelClass}>Cor</span>
+            <Input name="color" required placeholder="Preta" />
+          </label>
+          <label className="grid gap-2">
+            <span className={labelClass}>Preco em centavos</span>
+            <Input name="priceInCents" type="number" min={1} required />
+          </label>
+          <label className="grid gap-2 md:col-span-2">
+            <span className={labelClass}>URL da imagem</span>
+            <Input name="imageUrl" type="url" required />
+          </label>
+          <div className="md:col-span-2">
             <SubmitButton>Criar produto</SubmitButton>
           </div>
         </form>
@@ -95,9 +124,16 @@ export default async function AdminProductsPage({
           return (
             <div
               key={product.id}
-              className="grid gap-4 rounded-lg border border-black/10 bg-white p-4 lg:grid-cols-[1fr_auto]"
+              className="grid gap-4 rounded-lg border border-black/10 bg-white p-4 lg:grid-cols-[104px_1fr_auto]"
             >
-              <div>
+              <AdminImagePreview
+                src={firstVariant?.imageUrl}
+                alt={firstVariant?.name ?? product.name}
+                className="size-[104px]"
+                sizes="104px"
+              />
+
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-semibold">{product.name}</h2>
                   <span className="rounded-full bg-[#edebe9] px-3 py-1 text-xs font-semibold text-black/60">
