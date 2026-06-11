@@ -3,13 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { formatCentsToBRL } from "@/components/helpers/money";
-import { productTable, productVariantTable } from "@/db/schema";
 import { cn } from "@/lib/utils";
+import { ProductWithCommerce } from "@/server/repositories/product-repository";
 
 interface ProductItemProps {
-  product: typeof productTable.$inferSelect & {
-    variants: (typeof productVariantTable.$inferSelect)[];
-  };
+  product: ProductWithCommerce;
   badge?: string;
   textContrainerClassName?: string;
 }
@@ -20,6 +18,10 @@ const ProductItem = ({
   textContrainerClassName,
 }: ProductItemProps) => {
   const firstVariant = product.variants[0];
+
+  if (!firstVariant) {
+    return null;
+  }
 
   return (
     <Link
@@ -44,6 +46,11 @@ const ProductItem = ({
         >
           {badge}
         </span>
+        {firstVariant.isOnPromotion && (
+          <span className="absolute right-3 bottom-3 rounded-full bg-[#5131e8] px-3 py-1 text-xs font-semibold text-white shadow-[var(--fashion-card-shadow)]">
+            {firstVariant.promotionBadge || "Promo"}
+          </span>
+        )}
       </div>
 
       <div
@@ -61,9 +68,16 @@ const ProductItem = ({
           </p>
         </div>
         <div className="flex items-center justify-between gap-3 pt-2">
-          <p className="truncate text-base font-semibold text-[#006241]">
-            {formatCentsToBRL(firstVariant.priceInCents)}
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold text-[#006241]">
+              {formatCentsToBRL(firstVariant.effectivePriceInCents)}
+            </p>
+            {firstVariant.compareAtPriceInCents && (
+              <p className="text-muted-foreground text-xs line-through">
+                {formatCentsToBRL(firstVariant.compareAtPriceInCents)}
+              </p>
+            )}
+          </div>
           <span className="bg-primary flex size-10 items-center justify-center rounded-full text-white transition-transform duration-200 group-active:scale-95">
             <ShoppingBagIcon className="size-4" />
           </span>

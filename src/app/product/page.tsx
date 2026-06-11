@@ -1,19 +1,12 @@
 import Footer from "@/components/common/footer";
 import { Header } from "@/components/common/header";
 import ProductItem from "@/components/common/product-item";
-import { db } from "@/db";
+import { getPublicCatalog } from "@/server/use-cases/catalog";
+
+export const dynamic = "force-dynamic";
 
 const ProductsPage = async () => {
-  const products = await db.query.productTable.findMany({
-    with: {
-      variants: {
-        orderBy: (variants, { asc }) => [
-          asc(variants.createdAt),
-          asc(variants.id),
-        ],
-      },
-    },
-  });
+  const products = await getPublicCatalog();
 
   return (
     <>

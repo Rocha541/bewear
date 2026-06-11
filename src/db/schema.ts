@@ -72,7 +72,10 @@ export const categoryTable = pgTable("category", {
   id: uuid().primaryKey().defaultRandom(),
   name: text().notNull(),
   slug: text().notNull().unique(),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 });
 
 export const categoryRelations = relations(categoryTable, ({ many }) => ({
@@ -83,11 +86,15 @@ export const productTable = pgTable("product", {
   id: uuid().primaryKey().defaultRandom(),
   categoryId: uuid("category_id")
     .notNull()
-    .references(() => categoryTable.id, { onDelete: "set null" }),
+    .references(() => categoryTable.id, { onDelete: "restrict" }),
   name: text().notNull(),
   slug: text().notNull().unique(),
   description: text().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  isFeatured: boolean("is_featured").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 });
 
 export const productRelations = relations(productTable, ({ one, many }) => ({
@@ -108,15 +115,63 @@ export const productVariantTable = pgTable("product_variant", {
   color: text().notNull(),
   priceInCents: integer("price_in_cents").notNull(),
   imageUrl: text("image_url").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 });
 
 export const productVariantRelations = relations(
   productVariantTable,
-  ({ one }) => ({
+  ({ one, many }) => ({
     product: one(productTable, {
       fields: [productVariantTable.productId],
       references: [productTable.id],
     }),
+    stock: many(productVariantStockTable),
+    promotions: many(promotionTable),
   }),
 );
+
+export const productVariantStockTable = pgTable("product_variant_stock", {
+  id: uuid().primaryKey().defaultRandom(),
+  variantId: uuid("variant_id")
+    .notNull()
+    .references(() => productVariantTable.id, { onDelete: "cascade" }),
+  size: text().notNull(),
+  stock: integer().notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const productVariantStockRelations = relations(
+  productVariantStockTable,
+  ({ one }) => ({
+    variant: one(productVariantTable, {
+      fields: [productVariantStockTable.variantId],
+      references: [productVariantTable.id],
+    }),
+  }),
+);
+
+export const promotionTable = pgTable("promotion", {
+  id: uuid().primaryKey().defaultRandom(),
+  variantId: uuid("variant_id")
+    .notNull()
+    .references(() => productVariantTable.id, { onDelete: "cascade" }),
+  salePriceInCents: integer("sale_price_in_cents").notNull(),
+  startsAt: timestamp("starts_at"),
+  endsAt: timestamp("ends_at"),
+  badge: text(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
+});
+
+export const promotionRelations = relations(promotionTable, ({ one }) => ({
+  variant: one(productVariantTable, {
+    fields: [promotionTable.variantId],
+    references: [productVariantTable.id],
+  }),
+}));

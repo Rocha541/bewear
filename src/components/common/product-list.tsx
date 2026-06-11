@@ -1,14 +1,10 @@
-"use client";
-
-import { productTable, productVariantTable } from "@/db/schema";
+import { ProductWithCommerce } from "@/server/repositories/product-repository";
 
 import ProductItem from "./product-item";
 
 interface ProductListProps {
   title: string;
-  products: (typeof productTable.$inferSelect & {
-    variants: (typeof productVariantTable.$inferSelect)[];
-  })[];
+  products: ProductWithCommerce[];
 }
 
 const badgeForTitle = (title: string) => {

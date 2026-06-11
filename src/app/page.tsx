@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Header } from "@/components/common/header";
-import { db } from "@/db";
+import { getPublicCatalog } from "@/server/use-cases/catalog";
 
 import { BestSellersCarousel } from "./components/best-sellers-carousel";
 
@@ -61,6 +61,8 @@ const showcaseItems = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
 const normalizeProductName = (value: string) =>
   value
     .normalize("NFD")
@@ -68,16 +70,7 @@ const normalizeProductName = (value: string) =>
     .toLowerCase();
 
 const Home = async () => {
-  const products = await db.query.productTable.findMany({
-    with: {
-      variants: {
-        orderBy: (variants, { asc }) => [
-          asc(variants.createdAt),
-          asc(variants.id),
-        ],
-      },
-    },
-  });
+  const products = await getPublicCatalog();
   const productHrefByName = new Map(
     products
       .filter((product) => product.variants[0])
